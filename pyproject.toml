@@ -2,7 +2,7 @@
 name = "ai-engineering-assistant"
 version = "0.1.0"
 description = "AI Engineering Assistant"
-requires-python = ">=3.14.11"
+requires-python = ">=3.14.10"
 dependencies = [
     "openai>=3.66.0",
     "pydantic>=2.14.4",
