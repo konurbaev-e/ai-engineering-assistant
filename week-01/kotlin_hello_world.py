@@ -4,6 +4,8 @@ from openai import OpenAI
 
 
 MODEL = "gpt-6-luna"
+INPUT_PRICE_PER_MILLION = 0.10
+OUTPUT_PRICE_PER_MILLION = 0.50
 KOTLIN_CODE = '''fun main() {
     println("Hello, world!")
 }'''
@@ -30,6 +32,18 @@ TASKS = {
         ),
     },
 }
+
+
+def calculate_cost(
+    input_tokens: int,
+    output_tokens: int,
+    input_price_per_million: float,
+    output_price_per_million: float,
+) -> float:
+    return (
+        input_tokens * input_price_per_million
+        + output_tokens * output_price_per_million
+    ) / 1_000_000
 
 
 def print_response_details(label: str, response: object) -> None:
@@ -74,6 +88,13 @@ def main() -> None:
         }
         print(f"\n=== {language}: токены за оба запроса ===")
         print(json.dumps(totals, ensure_ascii=False, indent=2))
+        cost = calculate_cost(
+            input_tokens=totals["input_tokens"],
+            output_tokens=totals["output_tokens"],
+            input_price_per_million=INPUT_PRICE_PER_MILLION,
+            output_price_per_million=OUTPUT_PRICE_PER_MILLION,
+        )
+        print(f"Оценочная стоимость ({MODEL}): ${cost:.8f} USD")
 
 
 if __name__ == "__main__":
