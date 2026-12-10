@@ -1,0 +1,80 @@
+import json
+
+from openai import OpenAI
+
+
+MODEL = "gpt-6-luna"
+KOTLIN_CODE = '''fun main() {
+    println("Hello, world!")
+}'''
+
+TASKS = {
+    "Русский": {
+        "analyze": (
+            "Проанализируй этот простой код на Kotlin и объясни, как он работает:\n\n"
+            f"```kotlin\n{KOTLIN_CODE}\n```"
+        ),
+        "change": (
+            "Измени приведенный выше Hello World на функцию с параметром имени мира, "
+            "чтобы программа печатала также переданное имя мира. Покажи полный код на Kotlin."
+        ),
+    },
+    "English": {
+        "analyze": (
+            "Analyze this simple Kotlin code and explain how it works:\n\n"
+            f"```kotlin\n{KOTLIN_CODE}\n```"
+        ),
+        "change": (
+            "Change the Hello World above into a function with a world name parameter, "
+            "so the program also prints the supplied world name. Show the complete Kotlin code."
+        ),
+    },
+}
+
+
+def print_response_details(label: str, response: object) -> None:
+    response_data = response.model_dump(mode="json")
+    usage_data = response_data.get("usage")
+    print(f"\n=== {label}: response ===")
+    print(json.dumps(response_data, ensure_ascii=False, indent=2))
+    print(f"\n=== {label}: response.usage ===")
+    print(json.dumps(usage_data, ensure_ascii=False, indent=2))
+    print(f"\n=== {label}: output_text ===")
+    print(response.output_text)
+
+
+def token_count(response: object, field: str) -> int:
+    usage = response.usage
+    return getattr(usage, field, 0) if usage is not None else 0
+
+
+def main() -> None:
+    client = OpenAI()
+
+    for language, prompts in TASKS.items():
+        print(f"\n######## {language} ########")
+        analysis = client.responses.create(
+            model=MODEL,
+            reasoning={"effort": "none"},
+            input=prompts["analyze"],
+        )
+        print_response_details(f"{language} / анализ", analysis)
+
+        revision = client.responses.create(
+            model=MODEL,
+            reasoning={"effort": "none"},
+            input=prompts["change"],
+            previous_response_id=analysis.id,
+        )
+        print_response_details(f"{language} / изменение", revision)
+
+        totals = {
+            field: token_count(analysis, field) + token_count(revision, field)
+            for field in ("input_tokens", "output_tokens", "total_tokens")
+        }
+        print(f"\n=== {language}: токены за оба запроса ===")
+        print(json.dumps(totals, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
