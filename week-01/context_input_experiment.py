@@ -85,7 +85,8 @@ def main() -> None:
     client = OpenAI()
     request_settings = {"model": MODEL, "reasoning": {"effort": "none"}}
 
-    # Create one shared conversation history for experiments B and C.
+    # Create the text dialog shared by B and C. B will serialize its visible text;
+    # C will continue the server-side Response chain by ID.
     context_response = create_response(
         client,
         **request_settings,
@@ -106,7 +107,7 @@ def main() -> None:
         input=FOLLOW_UP_QUESTION,
     )
 
-    # B: manually send the exact user/assistant history that produced context_response.
+    # B: manually send the user/assistant text from the dialog that produced context_response.
     manual_history = [
         {"role": "user", "content": HISTORY_PROMPT},
         {"role": "assistant", "content": context_response.output_text},
@@ -151,7 +152,9 @@ def main() -> None:
         marks = " / ".join("да" if passed else "нет" for passed in checks)
         print(f"{label}: {marks}")
 
-    print("\n=== Удобство управления историей ===")
+    print("\n=== Интерпретация и удобство управления историей ===")
+    print("B и C сопоставляют способы продолжить этот текстовый диалог; они не гарантируют идентичность всего сохранённого состояния Response.")
+    print("При использовании инструментов или промежуточных элементов серверная цепочка может содержать состояние, которого нет в ручной передаче текста.")
     print("A: проще всего, но модель не видит исходный код и предыдущий анализ.")
     print("B: приложение само хранит и сериализует историю; легко редактировать, но нужно передавать её заново.")
     print("C: короче запрос и проще продолжать диалог; нужно хранить response ID и учитывать жизненный цикл цепочки.")
