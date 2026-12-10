@@ -1,5 +1,7 @@
 import json
+from typing import Any
 
+import openai
 from openai import OpenAI
 
 
@@ -46,6 +48,26 @@ def calculate_cost(
     ) / 1_000_000
 
 
+def create_response(client: OpenAI, **request: Any) -> Any:
+    try:
+        return client.responses.create(**request)
+    except openai.APITimeoutError as exc:
+        print(f"Таймаут при запросе к API: {exc}")
+        raise
+    except openai.RateLimitError as exc:
+        print(f"Превышен лимит запросов или квота API: {exc}")
+        raise
+    except openai.APIConnectionError as exc:
+        print(f"Ошибка соединения с API: {exc}")
+        raise
+    except openai.APIStatusError as exc:
+        if exc.status_code == 402:
+            print(f"Недостаточно средств на балансе API (HTTP {exc.status_code}): {exc}")
+        else:
+            print(f"Ошибка API (HTTP {exc.status_code}): {exc}")
+        raise
+
+
 def print_response_details(label: str, response: object) -> None:
     response_data = response.model_dump(mode="json")
     usage_data = response_data.get("usage")
@@ -67,14 +89,16 @@ def main() -> None:
 
     for language, prompts in TASKS.items():
         print(f"\n######## {language} ########")
-        analysis = client.responses.create(
+        analysis = create_response(
+            client,
             model=MODEL,
             reasoning={"effort": "none"},
             input=prompts["analyze"],
         )
         print_response_details(f"{language} / анализ", analysis)
 
-        revision = client.responses.create(
+        revision = create_response(
+            client,
             model=MODEL,
             reasoning={"effort": "none"},
             input=prompts["change"],
