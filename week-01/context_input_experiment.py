@@ -61,16 +61,23 @@ def usage_value(response: object, field: str) -> int:
 def quality_checks(answer: str) -> tuple[bool, bool, bool]:
     code_match = re.search(r"```(?:kotlin)?\s*(.*?)```", answer, re.DOTALL | re.IGNORECASE)
     code = code_match.group(1) if code_match else answer
-    function_match = re.search(r"\bfun\s+\w+\s*\(([^)]*)\)", code)
-    has_function_parameter = bool(function_match and ":" in function_match.group(1))
-    parameter_names = (
-        re.findall(r"\b(\w+)\s*:", function_match.group(1)) if function_match else []
+    functions = re.findall(
+        r"\bfun\s+(\w+)\s*\(([^)]*)\)\s*\{(.*?)\}",
+        code,
+        re.DOTALL,
     )
-    has_print = "println" in code
-    prints_parameter = has_print and any(
-        re.search(rf"\b{re.escape(name)}\b", code[function_match.end() :])
-        for name in parameter_names
-    ) if function_match else False
+    functions_with_parameters = [
+        (name, params, body)
+        for name, params, body in functions
+        if ":" in params
+    ]
+    has_function_parameter = bool(functions_with_parameters)
+    prints_parameter = any(
+        re.search(rf"\b{re.escape(parameter)}\b", body)
+        and "println" in body
+        for _, params, body in functions_with_parameters
+        for parameter in re.findall(r"\b(\w+)\s*:", params)
+    )
     return bool(code_match), has_function_parameter, prints_parameter
 
 
