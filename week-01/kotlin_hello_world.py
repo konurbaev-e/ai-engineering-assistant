@@ -1,3 +1,4 @@
+import argparse
 import json
 from typing import Any
 
@@ -68,15 +69,18 @@ def create_response(client: OpenAI, **request: Any) -> Any:
         raise
 
 
-def print_response_details(label: str, response: object) -> None:
+def print_response_details(label: str, response: object, debug: bool = False) -> None:
     response_data = response.model_dump(mode="json")
     usage_data = response_data.get("usage")
-    print(f"\n=== {label}: response ===")
-    print(json.dumps(response_data, ensure_ascii=False, indent=2))
+    if debug:
+        print(f"\n=== {label}: full response ===")
+        print(json.dumps(response_data, ensure_ascii=False, indent=2))
+    else:
+        print(f"\n=== {label}: output_text ===")
+        print(response.output_text)
+
     print(f"\n=== {label}: response.usage ===")
     print(json.dumps(usage_data, ensure_ascii=False, indent=2))
-    print(f"\n=== {label}: output_text ===")
-    print(response.output_text)
 
 
 def token_count(response: object, field: str) -> int:
@@ -85,6 +89,23 @@ def token_count(response: object, field: str) -> int:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Анализ и изменение примера Kotlin Hello World.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--debug",
+        dest="debug",
+        action="store_true",
+        help="печатать полный JSON-объект Response",
+    )
+    mode.add_argument(
+        "--normal",
+        dest="debug",
+        action="store_false",
+        help="печатать только текст ответа и usage (режим по умолчанию)",
+    )
+    parser.set_defaults(debug=False)
+    args = parser.parse_args()
+
     client = OpenAI()
 
     for language, prompts in TASKS.items():
@@ -95,7 +116,7 @@ def main() -> None:
             reasoning={"effort": "none"},
             input=prompts["analyze"],
         )
-        print_response_details(f"{language} / анализ", analysis)
+        print_response_details(f"{language} / анализ", analysis, debug=args.debug)
 
         revision = create_response(
             client,
@@ -104,7 +125,7 @@ def main() -> None:
             input=prompts["change"],
             previous_response_id=analysis.id,
         )
-        print_response_details(f"{language} / изменение", revision)
+        print_response_details(f"{language} / изменение", revision, debug=args.debug)
 
         totals = {
             field: token_count(analysis, field) + token_count(revision, field)
