@@ -6,7 +6,7 @@ from openai import OpenAI
 
 
 class QuestionAnswerWriter:
-    """Ask fixed questions using the local Strata model and save the answers."""
+    """Ask fixed questions without streaming and save the answers."""
 
     BASE_URL = "http://127.0.0.1:47831/v1"
     MODEL = "inkling-2-mini-sq-10"
@@ -32,11 +32,12 @@ class QuestionAnswerWriter:
                 f"Set the {self.API_KEY_ENV} environment variable to your Strata API key."
             )
 
-        # Strata can intermittently return 502 while its local model is serving.
+        # Keep retries bounded: long non-streaming requests can hit Strata's
+        # roughly five-minute gateway limit before returning a 502.
         self.client = OpenAI(
             base_url=self.BASE_URL,
             api_key=api_key,
-            max_retries=5,
+            max_retries=1,
         )
         self.output_dir = Path(output_dir)
 
@@ -50,6 +51,7 @@ class QuestionAnswerWriter:
                     instructions=instructions,
                     input=question,
                 )
+
                 output_path = self.output_dir / f"{style}_{self._slug(question)}.md"
                 output_path.write_text(
                     f"# {question}\n\n"
