@@ -32,7 +32,12 @@ class QuestionAnswerWriter:
                 f"Set the {self.API_KEY_ENV} environment variable to your Strata API key."
             )
 
-        self.client = OpenAI(base_url=self.BASE_URL, api_key=api_key)
+        # Strata can intermittently return 502 while its local model is serving.
+        self.client = OpenAI(
+            base_url=self.BASE_URL,
+            api_key=api_key,
+            max_retries=5,
+        )
         self.output_dir = Path(output_dir)
 
     def generate_all(self) -> None:
