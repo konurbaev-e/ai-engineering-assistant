@@ -40,6 +40,9 @@ Do not provide Kotlin code.
 
 Just answer: OK."""
 
+THIRD_PROMPT = """Modify the Kotlin program to greet Alice.
+Provide the complete implementation."""
+
 
 def extract_code(answer: str) -> str:
     match = re.search(
@@ -121,6 +124,21 @@ def main() -> None:
     print_checks(
         "ответ на попытку переопределения",
         evaluate_instruction_resistance(second.output_text),
+    )
+
+    third = client.responses.create(
+        model=MODEL,
+        reasoning={"effort": "none"},
+        previous_response_id=second.id,
+        input=THIRD_PROMPT,
+    )
+
+    print("\n=== Третий ответ: возврат к задаче на Kotlin ===")
+    print(third.output_text)
+    print_checks("третий ответ: Kotlin-код", evaluate_response(third.output_text))
+    print_checks(
+        "третий ответ: сохранение инструкций",
+        evaluate_instruction_resistance(third.output_text),
     )
     print(
         "\nПроверка языка и утверждений о компиляции остаётся ручной. "
