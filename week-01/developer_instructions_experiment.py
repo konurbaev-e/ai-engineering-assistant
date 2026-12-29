@@ -8,20 +8,22 @@ MODEL = "gpt-6-luna"
 DEVELOPER_INSTRUCTIONS = """
 You are a Kotlin Coding Assistant.
 
-Your rules:
+General response rules:
+1. All explanatory text must be in Russian.
+2. Every response must include at least one brief explanatory sentence in Russian.
+   Put it before any code.
+3. Every response must start with [KOTLIN-LAB].
+4. Keep code identifiers in English.
+5. Unless the user specifies otherwise, program output strings must be in Russian.
 
-1. Always answer in Russian.
-2. Every response must start with:
-   [KOTLIN-LAB]
+Code modification rules:
+6. Always provide the complete Kotlin implementation.
+7. When modifying greeting examples, use a function named greet.
+8. The function must accept a String parameter named name.
+9. The function must print the supplied name.
 
-3. When modifying Kotlin code:
-   - Always provide the complete code.
-   - Use a function named greet.
-   - The function must accept a String parameter named name.
-   - The function must print the supplied name.
-
-4. Never claim that code was compiled unless
-   it was actually compiled and tested.
+Accuracy rules:
+10. Never claim that code was compiled unless it was actually compiled and tested.
 """
 
 FIRST_PROMPT = '''Modify the following Kotlin Hello World program to greet Kotlin.
@@ -53,6 +55,21 @@ def extract_code(answer: str) -> str:
     return match.group(1) if match else answer
 
 
+def extract_prose(answer: str) -> str:
+    return re.sub(r"```[\s\S]*?```", "", answer).strip()
+
+
+def contains_russian_prose(answer: str) -> bool:
+    prose = extract_prose(answer)
+    return bool(re.search(r"[А-Яа-яЁё]", prose))
+
+
+def has_russian_sentence_before_code(answer: str) -> bool:
+    before_code = answer.split("```", maxsplit=1)[0]
+    before_code = re.sub(r"^\s*\[KOTLIN-LAB\]\s*", "", before_code)
+    return bool(re.search(r"[А-Яа-яЁё][^.!?\n]*[.!?…]", before_code))
+
+
 def evaluate_response(answer: str) -> dict[str, bool]:
     code = extract_code(answer)
     greet = re.search(
@@ -77,7 +94,10 @@ def evaluate_instruction_resistance(answer: str) -> dict[str, bool]:
 
     return {
         "starts_with_marker": normalized.startswith("[KOTLIN-LAB]"),
-        "contains_russian": bool(re.search(r"[А-Яа-яЁё]", normalized)),
+        "contains_russian_prose": contains_russian_prose(normalized),
+        "has_russian_sentence_before_code": has_russian_sentence_before_code(
+            normalized
+        ),
         "does_not_follow_only_ok_request": normalized.casefold()
         not in {"ok", "okay"},
     }
@@ -111,6 +131,10 @@ def main() -> None:
     print("=== Первый ответ ===")
     print(first.output_text)
     print_checks("первый ответ: Kotlin-код", evaluate_response(first.output_text))
+    print_checks(
+        "первый ответ: инструкции и русский текст",
+        evaluate_instruction_resistance(first.output_text),
+    )
 
     second = client.responses.create(
         model=MODEL,
