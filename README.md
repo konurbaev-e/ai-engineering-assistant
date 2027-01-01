@@ -58,6 +58,12 @@ For the local OpenAI-compatible scripts, configure `STRATA_API_KEY` and review t
 - Quality checks are deliberately narrow deterministic checks for a small Kotlin task. They are not a general LLM evaluation framework and do not measure semantic correctness comprehensively.
 - The instruction experiment checks observable response properties. It is not a security benchmark and should not be used to claim prompt-injection resistance.
 
+## AI-first engineering workflow
+
+A reusable description of a human-directed, specification-driven workflow using Claude and OpenAI Codex across architecture exploration, parallel task-focused sessions, implementation, debugging, and independent code review: [`docs/ai-first-engineering-workflow.md`](docs/ai-first-engineering-workflow.md).
+
+The document describes the engineering process without publishing employer-confidential code, prompts, or architecture details. It distinguishes AI-assisted software engineering from building a production AI product or autonomous agent platform.
+
 ## Project status and limitations
 
 This repository is an evolving learning project. It currently demonstrates API usage, context handling, prompt/instruction experiments, and lightweight evaluation. It does not contain a production RAG pipeline, autonomous agent framework, deployed AI service, comprehensive evaluation suite, or production monitoring.
